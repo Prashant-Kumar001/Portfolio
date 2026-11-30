@@ -1,0 +1,35 @@
+# Render Blueprint for the API. Dashboard > New > Blueprint, then fill the secret values.
+services:
+  - type: web
+    name: portfolio-api
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "2"   # Vercel forwards /api to Render, so two proxies sit in front of the API
+      - key: CLIENT_URL
+        sync: false   # your site, e.g. https://www.yourname.com
+      - key: SITE_URL
+        sync: false   # same as CLIENT_URL (single origin)
+      - key: SITE_NAME
+        value: Your Name
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: NOTIFY_EMAIL
+        sync: false
