@@ -1,17 +1,17 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://https://portfolio-sxl6.onrender.com/api/:path*" },
-    { "source": "/sitemap.xml", "destination": "https://https://portfolio-sxl6.onrender.com/sitemap.xml" },
-    { "source": "/rss.xml", "destination": "https://https://portfolio-sxl6.onrender.com/rss.xml" },
+    { "source": "/api/:path*", "destination": "https://portfolio-sxl6.onrender.com/api/:path*" },
+    { "source": "/sitemap.xml", "destination": "https://portfolio-sxl6.onrender.com/sitemap.xml" },
+    { "source": "/rss.xml", "destination": "https://portfolio-sxl6.onrender.com/rss.xml" },
     {
       "source": "/blog/:slug",
       "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|Discordbot|TelegramBot).*" }],
-      "destination": "https://https://portfolio-sxl6.onrender.com/share/blog/:slug"
+      "destination": "https://portfolio-sxl6.onrender.com/share/blog/:slug"
     },
     {
       "source": "/projects/:slug",
       "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|Discordbot|TelegramBot).*" }],
-      "destination": "https://https://portfolio-sxl6.onrender.com/share/projects/:slug"
+      "destination": "https://portfolio-sxl6.onrender.com/share/projects/:slug"
     },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
