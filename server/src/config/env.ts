@@ -21,6 +21,7 @@ const schema = z.object({
   RESEND_API_KEY: z.string().optional(),
   NOTIFY_EMAIL: z.string().optional(),
   FROM_EMAIL: z.string().default("Portfolio <onboarding@resend.dev>"),
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
 });
 
 const parsed = schema.safeParse(process.env);
