@@ -1,4 +1,3 @@
-import { createHash } from "crypto";
 import { Request } from "express";
 import { z } from "zod";
 import { env, siteUrl } from "../config/env";
@@ -6,8 +5,10 @@ import { PageView } from "../models/PageView";
 import { Post } from "../models/Post";
 import { Project } from "../models/Project";
 import { asyncHandler } from "../utils/asyncHandler";
+import { visitorKey } from "../utils/visitor";
 
-const BOT_RE = /bot|crawl|spider|slurp|preview|headless|lighthouse|pingdom|uptime|curl|wget|python-requests|axios|node-fetch|go-http/i;
+const BOT_RE =
+  /bot|crawl|spider|slurp|preview|headless|lighthouse|pingdom|uptime|curl|wget|python-requests|axios|node-fetch|go-http/i;
 
 const ownHosts = new Set(
   [...env.CLIENT_URL.split(","), siteUrl]
@@ -18,7 +19,7 @@ const ownHosts = new Set(
         return "";
       }
     })
-    .filter(Boolean)
+    .filter(Boolean),
 );
 
 function deviceOf(ua: string): "desktop" | "mobile" | "tablet" {
@@ -47,11 +48,8 @@ function referrerHost(raw?: string) {
 }
 
 // A new hash every day, so a person can't be followed across days
-const visitorHash = (req: Request, ua: string) =>
-  createHash("sha256")
-    .update(`${req.ip}|${ua}|${new Date().toISOString().slice(0, 10)}|${env.JWT_SECRET}`)
-    .digest("hex")
-    .slice(0, 32);
+const visitorHash = (req: Request) =>
+  visitorKey(req, new Date().toISOString().slice(0, 10));
 
 const collectSchema = z.object({
   path: z.string().max(200),
@@ -72,7 +70,7 @@ export const collect = asyncHandler(async (req, res) => {
         referrer: referrerHost(parsed.data.referrer),
         device: deviceOf(ua),
         browser: browserOf(ua),
-        visitor: visitorHash(req, ua),
+        visitor: visitorHash(req),
       });
     }
   }
@@ -81,7 +79,10 @@ export const collect = asyncHandler(async (req, res) => {
 
 // ---------- Admin summary ----------
 const summaryQuery = z.object({
-  range: z.coerce.number().refine((n) => [7, 30, 90].includes(n), "range must be 7, 30 or 90").default(30),
+  range: z.coerce
+    .number()
+    .refine((n) => [7, 30, 90].includes(n), "range must be 7, 30 or 90")
+    .default(30),
   tz: z.string().max(60).optional(),
 });
 
@@ -107,21 +108,55 @@ export const summary = asyncHandler(async (req, res) => {
 
   type Row = { _id: string; views: number; visitors: number };
 
-  const [daily, totals, prevViews, topPagesRaw, referrers, devices, browsers, liveVisitors, last24h] = await Promise.all([
+  const [
+    daily,
+    totals,
+    prevViews,
+    topPagesRaw,
+    referrers,
+    devices,
+    browsers,
+    liveVisitors,
+    last24h,
+  ] = await Promise.all([
     PageView.aggregate<Row>([
       { $match: match },
-      { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: tz } }, views: { $sum: 1 }, visitors: { $addToSet: "$visitor" } } },
+      {
+        $group: {
+          _id: {
+            $dateToString: {
+              format: "%Y-%m-%d",
+              date: "$createdAt",
+              timezone: tz,
+            },
+          },
+          views: { $sum: 1 },
+          visitors: { $addToSet: "$visitor" },
+        },
+      },
       { $project: { views: 1, visitors: { $size: "$visitors" } } },
       { $sort: { _id: 1 } },
     ]),
     PageView.aggregate<{ views: number; visitors: string[] }>([
       { $match: match },
-      { $group: { _id: null, views: { $sum: 1 }, visitors: { $addToSet: "$visitor" } } },
+      {
+        $group: {
+          _id: null,
+          views: { $sum: 1 },
+          visitors: { $addToSet: "$visitor" },
+        },
+      },
     ]),
     PageView.countDocuments({ createdAt: { $gte: prevSince, $lt: since } }),
     PageView.aggregate<Row>([
       { $match: match },
-      { $group: { _id: "$path", views: { $sum: 1 }, visitors: { $addToSet: "$visitor" } } },
+      {
+        $group: {
+          _id: "$path",
+          views: { $sum: 1 },
+          visitors: { $addToSet: "$visitor" },
+        },
+      },
       { $project: { views: 1, visitors: { $size: "$visitors" } } },
       { $sort: { views: -1 } },
       { $limit: 60 },
@@ -143,13 +178,20 @@ export const summary = asyncHandler(async (req, res) => {
       { $sort: { views: -1 } },
       { $limit: 6 },
     ]),
-    PageView.distinct("visitor", { createdAt: { $gte: new Date(now - 5 * 60 * 1000) } }),
+    PageView.distinct("visitor", {
+      createdAt: { $gte: new Date(now - 5 * 60 * 1000) },
+    }),
     PageView.countDocuments({ createdAt: { $gte: new Date(now - DAY) } }),
   ]);
 
   // One point per day, including days with no traffic
   const byDate = new Map(daily.map((d) => [d._id, d]));
-  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" });
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
   const seen = new Set<string>();
   const series: { date: string; views: number; visitors: number }[] = [];
   for (let i = days - 1; i >= 0; i--) {
@@ -161,33 +203,62 @@ export const summary = asyncHandler(async (req, res) => {
   }
 
   const views = totals[0]?.views ?? 0;
-  const changePct = prevViews === 0 ? null : Math.round(((views - prevViews) / prevViews) * 100);
+  const changePct =
+    prevViews === 0
+      ? null
+      : Math.round(((views - prevViews) / prevViews) * 100);
 
-  const topPages = topPagesRaw.map((p) => ({ path: p._id, views: p.views, visitors: p.visitors }));
+  const topPages = topPagesRaw.map((p) => ({
+    path: p._id,
+    views: p.views,
+    visitors: p.visitors,
+  }));
 
   // Add real titles to the top posts and projects
   const slugOf = (prefix: string) =>
     topPages
-      .filter((p) => p.path.startsWith(prefix) && p.path.split("/").length === 3)
+      .filter(
+        (p) => p.path.startsWith(prefix) && p.path.split("/").length === 3,
+      )
       .map((p) => ({ ...p, slug: p.path.slice(prefix.length) }));
   const postRows = slugOf("/blog/").slice(0, 5);
   const projectRows = slugOf("/projects/").slice(0, 5);
 
   const [posts, projects] = await Promise.all([
-    Post.find({ slug: { $in: postRows.map((r) => r.slug) } }).select("slug title").lean(),
-    Project.find({ slug: { $in: projectRows.map((r) => r.slug) } }).select("slug title").lean(),
+    Post.find({ slug: { $in: postRows.map((r) => r.slug) } })
+      .select("slug title")
+      .lean(),
+    Project.find({ slug: { $in: projectRows.map((r) => r.slug) } })
+      .select("slug title")
+      .lean(),
   ]);
-  const titleOf = (list: { slug: string; title: string }[], slug: string) => list.find((x) => x.slug === slug)?.title ?? slug;
+  const titleOf = (list: { slug: string; title: string }[], slug: string) =>
+    list.find((x) => x.slug === slug)?.title ?? slug;
 
   res.json({
     range: days,
     timezone: tz,
-    totals: { views, visitors: totals[0]?.visitors.length ?? 0, previousViews: prevViews, changePct },
+    totals: {
+      views,
+      visitors: totals[0]?.visitors.length ?? 0,
+      previousViews: prevViews,
+      changePct,
+    },
     live: { visitors: liveVisitors.length, viewsLast24h: last24h },
     series,
     topPages: topPages.slice(0, 10),
-    topPosts: postRows.map((r) => ({ path: r.path, title: titleOf(posts, r.slug), views: r.views, visitors: r.visitors })),
-    topProjects: projectRows.map((r) => ({ path: r.path, title: titleOf(projects, r.slug), views: r.views, visitors: r.visitors })),
+    topPosts: postRows.map((r) => ({
+      path: r.path,
+      title: titleOf(posts, r.slug),
+      views: r.views,
+      visitors: r.visitors,
+    })),
+    topProjects: projectRows.map((r) => ({
+      path: r.path,
+      title: titleOf(projects, r.slug),
+      views: r.views,
+      visitors: r.visitors,
+    })),
     referrers: referrers.map((r) => ({ name: r._id, views: r.views })),
     devices: devices.map((r) => ({ name: r._id, views: r.views })),
     browsers: browsers.map((r) => ({ name: r._id, views: r.views })),

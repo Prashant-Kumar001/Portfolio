@@ -1,14 +1,11 @@
-import { createHash } from "crypto";
-import { Request } from "express";
-import { env } from "../config/env";
 import { Like } from "../models/Like";
 import { Post } from "../models/Post";
 import { ApiError } from "../utils/ApiError";
 import { asyncHandler } from "../utils/asyncHandler";
+import { visitorKey } from "../utils/visitor";
 
-// Anonymous likes: one per visitor, tracked by a salted hash so no raw IPs are stored
-const fingerprint = (req: Request) =>
-  createHash("sha256").update(`${req.ip}|${req.get("user-agent") ?? ""}|${env.JWT_SECRET}`).digest("hex");
+// Anonymous likes: one per browser. The key is a salted hash of a random ID the browser keeps, so nothing personal is stored.
+const fingerprint = (req: Parameters<typeof visitorKey>[0]) => visitorKey(req, "like");
 
 async function findPost(slug: string) {
   const post = await Post.findOne({ slug, published: true }).select("_id likes");

@@ -12,7 +12,7 @@ import uploadRoutes from "./upload.routes";
 
 const router = Router();
 
-router.get("/health", (_req, res) => res.json({ status: "ok", time: new Date().toISOString() }));
+router.get("/health", (req, res) => res.json({ status: "ok", time: new Date().toISOString(), yourIp: req.ip }));
 router.use("/auth", authRoutes);
 router.use("/projects", projectRoutes);
 router.use("/posts", postRoutes);
