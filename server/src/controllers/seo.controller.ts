@@ -16,23 +16,41 @@ export const sitemap = asyncHandler(async (_req: Request, res: Response) => {
   ]);
 
   const urls = [
-    ...STATIC_PATHS.map((p) => ({ loc: `${siteUrl}${p === "/" ? "" : p}`, lastmod: undefined as string | undefined })),
-    ...posts.map((p) => ({ loc: `${siteUrl}/blog/${p.slug}`, lastmod: iso((p as { updatedAt?: Date }).updatedAt) })),
-    ...projects.map((p) => ({ loc: `${siteUrl}/projects/${p.slug}`, lastmod: iso((p as { updatedAt?: Date }).updatedAt) })),
+    ...STATIC_PATHS.map((p) => ({
+      loc: `${siteUrl}${p === "/" ? "" : p}`,
+      lastmod: undefined as string | undefined,
+    })),
+    ...posts.map((p) => ({
+      loc: `${siteUrl}/blog/${p.slug}`,
+      lastmod: iso((p as { updatedAt?: Date }).updatedAt),
+    })),
+    ...projects.map((p) => ({
+      loc: `${siteUrl}/projects/${p.slug}`,
+      lastmod: iso((p as { updatedAt?: Date }).updatedAt),
+    })),
   ];
 
   const body = urls
-    .map((u) => `  <url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`)
+    .map(
+      (u) =>
+        `  <url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`,
+    )
     .join("\n");
 
   res
     .type("application/xml")
     .set("Cache-Control", "public, max-age=900")
-    .send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>`);
+    .send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>`,
+    );
 });
 
 export const rss = asyncHandler(async (_req: Request, res: Response) => {
-  const posts = await Post.find({ published: true }).select("-content").sort({ publishedAt: -1 }).limit(20).lean();
+  const posts = await Post.find({ published: true })
+    .select("-content")
+    .sort({ publishedAt: -1 })
+    .limit(20)
+    .lean();
 
   const items = posts
     .map((p) => {
@@ -48,9 +66,7 @@ ${p.tags.map((t) => `      <category>${esc(t)}</category>`).join("\n")}
     })
     .join("\n");
 
-  res
-    .type("application/rss+xml")
-    .set("Cache-Control", "public, max-age=900")
+  res.type("application/rss+xml").set("Cache-Control", "public, max-age=900")
     .send(`<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
@@ -65,7 +81,13 @@ ${items}
 
 // Minimal HTML with Open Graph tags. Link-preview bots (WhatsApp, LinkedIn, Slack, X) don't run
 // JavaScript, so the hosting layer routes those user agents here instead of the SPA.
-function shareHtml(opts: { title: string; description: string; path: string; image?: string; type: string }) {
+function shareHtml(opts: {
+  title: string;
+  description: string;
+  path: string;
+  image?: string;
+  type: string;
+}) {
   const url = `${siteUrl}${opts.path}`;
   const title = `${opts.title} | ${env.SITE_NAME}`;
   return `<!doctype html>
@@ -94,24 +116,48 @@ ${opts.image ? `<meta name="twitter:image" content="${esc(opts.image)}">` : ""}
 </html>`;
 }
 
-const notFoundHtml = (res: Response) => res.status(404).type("html").send("<h1>Not found</h1>");
+const notFoundHtml = (res: Response) =>
+  res.status(404).type("html").send("<h1>Not found</h1>");
 
 export const sharePost = asyncHandler(async (req: Request, res: Response) => {
-  const post = await Post.findOne({ slug: req.params.slug, published: true }).select("-content").lean();
+  const post = await Post.findOne({ slug: req.params.slug, published: true })
+    .select("-content")
+    .lean();
   if (!post) return notFoundHtml(res);
   res
     .set("Cache-Control", "public, max-age=300")
     .type("html")
-    .send(shareHtml({ title: post.title, description: post.excerpt, path: `/blog/${post.slug}`, image: post.coverImage || undefined, type: "article" }));
-});
-
-export const shareProject = asyncHandler(async (req: Request, res: Response) => {
-  const project = await Project.findOne({ slug: req.params.slug, published: true }).select("-description").lean();
-  if (!project) return notFoundHtml(res);
-  res
-    .set("Cache-Control", "public, max-age=300")
-    .type("html")
     .send(
-      shareHtml({ title: project.title, description: project.summary, path: `/projects/${project.slug}`, image: project.coverImage || undefined, type: "website" })
+      shareHtml({
+        title: post.title,
+        description: post.excerpt,
+        path: `/blog/${post.slug}`,
+        image: post.coverImage || undefined,
+        type: "article",
+      }),
     );
 });
+
+export const shareProject = asyncHandler(
+  async (req: Request, res: Response) => {
+    const project = await Project.findOne({
+      slug: req.params.slug,
+      published: true,
+    })
+      .select("-description")
+      .lean();
+    if (!project) return notFoundHtml(res);
+    res
+      .set("Cache-Control", "public, max-age=300")
+      .type("html")
+      .send(
+        shareHtml({
+          title: project.title,
+          description: project.summary,
+          path: `/projects/${project.slug}`,
+          image: project.coverImage || undefined,
+          type: "website",
+        }),
+      );
+  },
+);
