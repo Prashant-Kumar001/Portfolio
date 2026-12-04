@@ -3,14 +3,21 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import { AnalyticsTracker } from "./components/AnalyticsTracker";
+import { SettingsGate } from "./components/SettingsGate";
 import { ThemeProvider } from "./components/theme-provider";
 import { Toaster } from "./components/ui/sonner";
-import { AnalyticsTracker } from "./components/AnalyticsTracker";
 import { AuthProvider } from "./context/AuthContext";
+import { loadCachedSettings } from "./lib/settings";
 import "./index.css";
 
+// Use the last saved site details straight away, before the first render
+loadCachedSettings();
+
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 60_000, retry: 1, refetchOnWindowFocus: false } },
+  defaultOptions: {
+    queries: { staleTime: 60_000, retry: 1, refetchOnWindowFocus: false },
+  },
 });
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
@@ -20,11 +27,13 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <BrowserRouter>
           <AuthProvider>
             <AnalyticsTracker />
-            <App />
+            <SettingsGate>
+              <App />
+            </SettingsGate>
             <Toaster />
           </AuthProvider>
         </BrowserRouter>
       </ThemeProvider>
     </QueryClientProvider>
-  </React.StrictMode>
+  </React.StrictMode>,
 );

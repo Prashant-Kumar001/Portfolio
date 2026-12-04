@@ -38,6 +38,7 @@ export function AdminLayout() {
     },
     { to: "/admin/subscribers", label: "Subscribers", end: false, count: 0 },
     { to: "/admin/testimonials", label: "Testimonials", end: false, count: 0 },
+    { to: "/admin/settings", label: "Settings", end: false, count: 0 },
   ];
 
   return (

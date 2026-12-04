@@ -1,19 +1,22 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { z } from "zod";
+import { DraftBanner } from "@/components/admin/DraftBanner";
 import { Field } from "@/components/admin/Field";
+import { FormHeader } from "@/components/admin/FormHeader";
 import { GalleryUpload, ImageUpload } from "@/components/admin/ImageUpload";
 import { MarkdownEditor } from "@/components/admin/MarkdownEditor";
 import { TagInput } from "@/components/admin/TagInput";
 import { ErrorState } from "@/components/QueryState";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import { errorMessage } from "@/lib/api";
 import { useAdminProject, useSaveContent } from "@/lib/adminQueries";
 import type { Project } from "@/lib/types";
@@ -60,16 +63,30 @@ function ProjectFormInner({ project }: { project?: Project }) {
   const save = useSaveContent("projects");
   const isEdit = !!project;
 
+  const defaults = useMemo(() => toDefaults(project), [project]);
   const {
     register,
     control,
     handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: toDefaults(project) });
+    watch,
+    reset,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: defaults });
+
+  // Keeps what you type on this device and brings it back if you leave by accident
+  const draft = useFormDraft<Values>({
+    key: project ? `project:${project._id}` : "project:new",
+    values: watch(),
+    defaults,
+    isDirty,
+    reset,
+  });
 
   const onSubmit = async (values: Values) => {
     try {
       await save.mutateAsync({ id: project?._id, data: values });
+      draft.clear();
+      reset(values); // nothing left unsaved
       toast.success(isEdit ? "Project saved" : "Project created");
       navigate("/admin/projects");
     } catch (err) {
@@ -79,17 +96,19 @@ function ProjectFormInner({ project }: { project?: Project }) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-extrabold">{isEdit ? "Edit project" : "New project"}</h1>
-        <div className="flex gap-2">
-          <Button asChild variant="ghost">
-            <Link to="/admin/projects">Cancel</Link>
-          </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Saving…" : "Save project"}
-          </Button>
-        </div>
-      </div>
+      <FormHeader
+        title={isEdit ? "Edit project" : "New project"}
+        cancelTo="/admin/projects"
+        dirty={isDirty}
+        saving={isSubmitting}
+        status={
+          draft.lastSaved
+            ? `Draft kept on this device at ${new Date(draft.lastSaved).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+            : undefined
+        }
+      />
+
+      {draft.pending && <DraftBanner savedAt={draft.pending.savedAt} onRestore={draft.restore} onDiscard={draft.discard} />}
 
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">

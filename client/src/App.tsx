@@ -15,7 +15,11 @@ const ProjectDetail = lazy(() => import("@/pages/ProjectDetail"));
 const Projects = lazy(() => import("@/pages/Projects"));
 const Unsubscribe = lazy(() => import("@/pages/Unsubscribe"));
 
-const AdminLayout = lazy(() => import("@/components/admin/AdminLayout").then((m) => ({ default: m.AdminLayout })));
+const AdminLayout = lazy(() =>
+  import("@/components/admin/AdminLayout").then((m) => ({
+    default: m.AdminLayout,
+  })),
+);
 const Analytics = lazy(() => import("@/pages/admin/Analytics"));
 const CommentsAdmin = lazy(() => import("@/pages/admin/CommentsAdmin"));
 const Dashboard = lazy(() => import("@/pages/admin/Dashboard"));
@@ -25,10 +29,13 @@ const PostForm = lazy(() => import("@/pages/admin/PostForm"));
 const PostsList = lazy(() => import("@/pages/admin/PostsList"));
 const ProjectForm = lazy(() => import("@/pages/admin/ProjectForm"));
 const ProjectsList = lazy(() => import("@/pages/admin/ProjectsList"));
+const SettingsAdmin = lazy(() => import("@/pages/admin/SettingsAdmin"));
 const Subscribers = lazy(() => import("@/pages/admin/Subscribers"));
 const TestimonialsAdmin = lazy(() => import("@/pages/admin/TestimonialsAdmin"));
 
-const fallback = <div className="container py-16 text-sm text-muted-foreground">Loading…</div>;
+const fallback = (
+  <div className="container py-16 text-sm text-muted-foreground">Loading…</div>
+);
 
 export default function App() {
   return (
@@ -65,6 +72,7 @@ export default function App() {
             <Route path="comments" element={<CommentsAdmin />} />
             <Route path="subscribers" element={<Subscribers />} />
             <Route path="testimonials" element={<TestimonialsAdmin />} />
+            <Route path="settings" element={<SettingsAdmin />} />
           </Route>
         </Route>
 
