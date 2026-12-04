@@ -98,12 +98,55 @@ function validTimeZone(tz?: string) {
 
 const DAY = 24 * 60 * 60 * 1000;
 
+// The exact moment a calendar day (YYYY-MM-DD) starts in a time zone, so the first day of the chart is never cut in half
+function startOfLocalDay(dateStr: string, tz: string): Date {
+  const guess = Date.parse(`${dateStr}T00:00:00Z`);
+  const offsetAt = (t: number) => {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: tz,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+        .formatToParts(new Date(t))
+        .map((p) => [p.type, p.value]),
+    );
+    return (
+      Date.UTC(
+        +parts.year,
+        +parts.month - 1,
+        +parts.day,
+        +parts.hour,
+        +parts.minute,
+        +parts.second,
+      ) - t
+    );
+  };
+  const first = guess - offsetAt(guess);
+  return new Date(guess - offsetAt(first));
+}
+
 export const summary = asyncHandler(async (req, res) => {
   const { range: days, tz: rawTz } = summaryQuery.parse(req.query);
   const tz = validTimeZone(rawTz);
   const now = Date.now();
-  const since = new Date(now - days * DAY);
-  const prevSince = new Date(now - 2 * days * DAY);
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const since = startOfLocalDay(
+    fmt.format(new Date(now - (days - 1) * DAY)),
+    tz,
+  );
+  // Compare with a period of exactly the same length right before it
+  const prevSince = new Date(since.getTime() - (now - since.getTime()));
   const match = { createdAt: { $gte: since } };
 
   type Row = { _id: string; views: number; visitors: number };
@@ -186,12 +229,6 @@ export const summary = asyncHandler(async (req, res) => {
 
   // One point per day, including days with no traffic
   const byDate = new Map(daily.map((d) => [d._id, d]));
-  const fmt = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
   const seen = new Set<string>();
   const series: { date: string; views: number; visitors: number }[] = [];
   for (let i = days - 1; i >= 0; i--) {

@@ -1,4 +1,4 @@
-import { useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 
 interface Point {
   date: string;
@@ -6,9 +6,7 @@ interface Point {
   visitors: number;
 }
 
-const W = 800;
-const H = 260;
-const P = { l: 40, r: 12, t: 14, b: 28 };
+const PAD = { l: 34, r: 8, t: 12, b: 24 };
 
 // Round up to a "nice" step (1, 2, 5, 10, 20, 50...) so the grid lines have friendly numbers
 function niceStep(raw: number) {
@@ -18,87 +16,227 @@ function niceStep(raw: number) {
 }
 
 const shortDate = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+  });
+
+// The chart is drawn at the real width of its box, so text stays readable on phones
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(Math.round(el.getBoundingClientRect().width));
+    const ro = new ResizeObserver(([entry]) =>
+      setWidth(Math.round(entry.contentRect.width)),
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  return [ref, width] as const;
+}
 
 export function TrafficChart({ data }: { data: Point[] }) {
+  const [ref, width] = useWidth();
   const [hover, setHover] = useState<number | null>(null);
+
   const n = data.length;
+  const W = Math.max(width, 240);
+  const H = W < 480 ? 200 : 260;
+  const innerW = W - PAD.l - PAD.r;
+
   const max = Math.max(...data.map((d) => d.views), 1);
   const step = niceStep(max / 4);
   const top = step * 4;
 
-  const x = (i: number) => P.l + (n <= 1 ? 0.5 : i / (n - 1)) * (W - P.l - P.r);
-  const y = (v: number) => P.t + (1 - v / top) * (H - P.t - P.b);
-  const line = (key: "views" | "visitors") => data.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(d[key]).toFixed(1)}`).join(" ");
-  const area = `${line("views")} L${x(n - 1)},${y(0)} L${x(0)},${y(0)} Z`;
+  const x = (i: number) => PAD.l + (n <= 1 ? 0.5 : i / (n - 1)) * innerW;
+  const y = (v: number) => PAD.t + (1 - v / top) * (H - PAD.t - PAD.b);
+  const line = (key: "views" | "visitors") =>
+    data
+      .map(
+        (d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(d[key]).toFixed(1)}`,
+      )
+      .join(" ");
+  const area = `${line("views")} L${x(n - 1).toFixed(1)},${y(0)} L${x(0).toFixed(1)},${y(0)} Z`;
 
-  const labelIdx = n <= 1 ? [0] : [0, Math.round((n - 1) * 0.25), Math.round((n - 1) * 0.5), Math.round((n - 1) * 0.75), n - 1];
+  // Fewer date labels on narrow screens so they never overlap
+  const labelCount = Math.min(n, W < 420 ? 3 : W < 640 ? 4 : 5);
+  const labelIdx = Array.from(
+    new Set(
+      Array.from({ length: labelCount }, (_, k) =>
+        labelCount === 1 ? 0 : Math.round((k * (n - 1)) / (labelCount - 1)),
+      ),
+    ),
+  );
 
-  const onMove = (e: PointerEvent<SVGSVGElement>) => {
+  const pick = (e: PointerEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const px = ((e.clientX - rect.left) / rect.width) * W;
-    const idx = Math.round(((px - P.l) / (W - P.l - P.r)) * (n - 1));
+    const idx = Math.round(
+      ((e.clientX - rect.left - PAD.l) / innerW) * (n - 1),
+    );
     setHover(Math.min(n - 1, Math.max(0, idx)));
   };
 
   const total = data.reduce((s, d) => s + d.views, 0);
   const active = hover !== null ? data[hover] : null;
+  const tipLeft = hover !== null ? Math.min(W - 70, Math.max(70, x(hover))) : 0;
 
   return (
-    <div className="relative">
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full touch-pan-y"
-        role="img"
-        aria-label={`Line chart of daily page views over ${n} days. ${total} views in total.`}
-        onPointerMove={onMove}
-        onPointerLeave={() => setHover(null)}
-      >
-        {[0, 1, 2, 3, 4].map((i) => {
-          const v = step * i;
-          return (
-            <g key={i}>
-              <line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke="hsl(var(--border))" strokeDasharray={i ? "3 4" : undefined} />
-              <text x={P.l - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="hsl(var(--muted-foreground))">
-                {v}
-              </text>
+    <div ref={ref} className="relative w-full" style={{ minHeight: H }}>
+      {width > 0 && (
+        <svg
+          width={W}
+          height={H}
+          className="block touch-pan-y select-none"
+          role="img"
+          aria-label={`Line chart of daily page views over ${n} days. ${total} views in total.`}
+          onPointerDown={pick}
+          onPointerMove={pick}
+          // On touch screens the tooltip stays until the next tap. With a mouse it hides when you leave.
+          onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
+        >
+          {[0, 1, 2, 3, 4].map((i) => {
+            const v = step * i;
+            return (
+              <g key={i}>
+                <line
+                  x1={PAD.l}
+                  x2={W - PAD.r}
+                  y1={y(v)}
+                  y2={y(v)}
+                  stroke="hsl(var(--border))"
+                  strokeDasharray={i ? "3 4" : undefined}
+                />
+                <text
+                  x={PAD.l - 6}
+                  y={y(v) + 4}
+                  textAnchor="end"
+                  fontSize="11"
+                  fill="hsl(var(--muted-foreground))"
+                >
+                  {v}
+                </text>
+              </g>
+            );
+          })}
+
+          {n > 1 && <path d={area} fill="hsl(var(--primary))" opacity="0.12" />}
+          {n > 1 ? (
+            <>
+              <path
+                d={line("views")}
+                fill="none"
+                stroke="hsl(var(--primary))"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+              <path
+                d={line("visitors")}
+                fill="none"
+                stroke="hsl(var(--signal))"
+                strokeWidth="2"
+                strokeDasharray="5 4"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            </>
+          ) : (
+            data[0] && (
+              <circle
+                cx={x(0)}
+                cy={y(data[0].views)}
+                r="4"
+                fill="hsl(var(--primary))"
+              />
+            )
+          )}
+
+          {labelIdx.map((i) => (
+            <text
+              key={i}
+              x={x(i)}
+              y={H - 6}
+              textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"}
+              fontSize="11"
+              fill="hsl(var(--muted-foreground))"
+            >
+              {shortDate(data[i].date)}
+            </text>
+          ))}
+
+          {hover !== null && active && (
+            <g>
+              <line
+                x1={x(hover)}
+                x2={x(hover)}
+                y1={PAD.t}
+                y2={H - PAD.b}
+                stroke="hsl(var(--muted-foreground))"
+                strokeOpacity="0.5"
+              />
+              <circle
+                cx={x(hover)}
+                cy={y(active.views)}
+                r="4.5"
+                fill="hsl(var(--primary))"
+                stroke="hsl(var(--card))"
+                strokeWidth="2"
+              />
+              <circle
+                cx={x(hover)}
+                cy={y(active.visitors)}
+                r="4"
+                fill="hsl(var(--signal))"
+                stroke="hsl(var(--card))"
+                strokeWidth="2"
+              />
             </g>
-          );
-        })}
+          )}
+        </svg>
+      )}
 
-        <path d={area} fill="hsl(var(--primary))" opacity="0.12" />
-        <path d={line("views")} fill="none" stroke="hsl(var(--primary))" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-        <path d={line("visitors")} fill="none" stroke="hsl(var(--signal))" strokeWidth="2" strokeDasharray="5 4" strokeLinejoin="round" strokeLinecap="round" />
-
-        {labelIdx.map((i) => (
-          <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize="11" fill="hsl(var(--muted-foreground))">
-            {shortDate(data[i].date)}
-          </text>
-        ))}
-
-        {hover !== null && active && (
-          <g>
-            <line x1={x(hover)} x2={x(hover)} y1={P.t} y2={H - P.b} stroke="hsl(var(--muted-foreground))" strokeOpacity="0.5" />
-            <circle cx={x(hover)} cy={y(active.views)} r="4.5" fill="hsl(var(--primary))" stroke="hsl(var(--card))" strokeWidth="2" />
-            <circle cx={x(hover)} cy={y(active.visitors)} r="4" fill="hsl(var(--signal))" stroke="hsl(var(--card))" strokeWidth="2" />
-          </g>
-        )}
-      </svg>
-
-      {active && hover !== null && (
+      {active && (
         <div
-          className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-md border bg-card px-3 py-2 text-xs shadow-lg"
-          style={{ left: `${Math.min(88, Math.max(12, (x(hover) / W) * 100))}%` }}
+          className="pointer-events-none absolute top-0 z-10 w-32 -translate-x-1/2 rounded-md border bg-card px-3 py-2 text-xs shadow-lg"
+          style={{ left: tipLeft }}
         >
           <p className="font-medium">{shortDate(active.date)}</p>
-          <p className="mt-1 text-muted-foreground">
-            <span className="mr-1 inline-block size-2 rounded-full bg-primary" /> {active.views} views
+          <p className="mt-1 flex items-center gap-1.5 text-muted-foreground">
+            <span className="size-2 rounded-full bg-primary" />{" "}
+            {active.views.toLocaleString()} views
           </p>
-          <p className="text-muted-foreground">
-            <span className="mr-1 inline-block size-2 rounded-full bg-signal" /> {active.visitors} visitors
+          <p className="flex items-center gap-1.5 text-muted-foreground">
+            <span className="size-2 rounded-full bg-signal" />{" "}
+            {active.visitors.toLocaleString()} visitors
           </p>
         </div>
       )}
+
+      {/* The same numbers as a table, for screen readers */}
+      <table className="sr-only">
+        <caption>Daily page views and visitors</caption>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Views</th>
+            <th>Visitors</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((d) => (
+            <tr key={d.date}>
+              <td>{d.date}</td>
+              <td>{d.views}</td>
+              <td>{d.visitors}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
