@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Cover } from "@/components/Cover";
 import { EmptyState } from "@/components/EmptyState";
+import { GithubSection } from "@/components/home/GithubSection";
 import { Hero } from "@/components/home/Hero";
 import { NewsletterForm } from "@/components/NewsletterForm";
 import { ErrorState } from "@/components/QueryState";
@@ -279,6 +280,7 @@ export default function Home() {
     <>
       <Hero />
       <SelectedWork />
+      <GithubSection />
       <Skills />
       <Writing />
       <Testimonials />

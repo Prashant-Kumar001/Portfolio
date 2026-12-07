@@ -9,7 +9,10 @@ import projectRoutes from "./project.routes";
 import statsRoutes from "./stats.routes";
 import testimonialRoutes from "./testimonial.routes";
 import uploadRoutes from "./upload.routes";
-
+import settingsRoutes from "./settings.routes";
+import accountRoutes from "./account.routes";
+import exportRoutes from "./export.routes";
+import githubRoutes from "./github.routes";
 const router = Router();
 
 router.get("/health", (req, res) => res.json({ status: "ok", time: new Date().toISOString(), yourIp: req.ip }));
@@ -23,5 +26,8 @@ router.use("/comments", commentRoutes);
 router.use("/testimonials", testimonialRoutes);
 router.use("/stats", statsRoutes);
 router.use("/analytics", analyticsRoutes);
-
+router.use("/settings", settingsRoutes);
+router.use("/account", accountRoutes);
+router.use("/export", exportRoutes);
+router.use("/github", githubRoutes);
 export default router;
