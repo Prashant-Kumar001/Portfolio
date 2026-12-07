@@ -280,7 +280,7 @@ export default function Home() {
     <>
       <Hero />
       <SelectedWork />
-      <GithubSection />
+      {/* <GithubSection /> */}
       <Skills />
       <Writing />
       <Testimonials />
