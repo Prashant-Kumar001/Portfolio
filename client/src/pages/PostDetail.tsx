@@ -9,7 +9,7 @@ import { ErrorState } from "@/components/QueryState";
 import { Badge } from "@/components/ui/badge";
 import { useSeo } from "@/hooks/useSeo";
 import { ApiRequestError } from "@/lib/api";
-import { optimizeImage } from "@/lib/image";
+// import { optimizeImage } from "@/lib/image";
 import { formatDate } from "@/lib/format";
 import { usePost } from "@/lib/queries";
 import { site } from "@/lib/site";
@@ -21,7 +21,7 @@ export default function PostDetail() {
   useSeo({
     title: post?.title,
     description: post?.excerpt,
-    image: optimizeImage(post?.coverImage, 1200),
+    // image: optimizeImage(post?.coverImage, 1200),
     path: `/blog/${slug}`,
     type: "article",
     jsonLd: post

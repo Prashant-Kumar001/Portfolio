@@ -13,6 +13,7 @@ import settingsRoutes from "./settings.routes";
 import accountRoutes from "./account.routes";
 import exportRoutes from "./export.routes";
 import githubRoutes from "./github.routes";
+import ogRoutes from "./og.routes";
 const router = Router();
 
 router.get("/health", (req, res) => res.json({ status: "ok", time: new Date().toISOString(), yourIp: req.ip }));
@@ -30,4 +31,5 @@ router.use("/settings", settingsRoutes);
 router.use("/account", accountRoutes);
 router.use("/export", exportRoutes);
 router.use("/github", githubRoutes);
+router.use("/og", ogRoutes);
 export default router;

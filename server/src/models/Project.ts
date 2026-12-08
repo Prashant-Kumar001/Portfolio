@@ -10,13 +10,16 @@ const projectSchema = new Schema(
     images: { type: [String], default: [] },
     techStack: { type: [String], default: [], index: true },
     category: { type: String, default: "Web", trim: true, index: true },
+    role: { type: String, default: "", trim: true, maxlength: 80 },
+    year: { type: String, default: "", trim: true, maxlength: 20 },
+    client: { type: String, default: "", trim: true, maxlength: 80 },
     liveUrl: { type: String, default: "" },
     repoUrl: { type: String, default: "" },
     featured: { type: Boolean, default: false },
     published: { type: Boolean, default: false, index: true },
     order: { type: Number, default: 0 },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export type IProject = InferSchemaType<typeof projectSchema>;

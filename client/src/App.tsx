@@ -13,6 +13,7 @@ const Now = lazy(() => import("@/pages/Now"));
 const PostDetail = lazy(() => import("@/pages/PostDetail"));
 const ProjectDetail = lazy(() => import("@/pages/ProjectDetail"));
 const Projects = lazy(() => import("@/pages/Projects"));
+const Hire = lazy(() => import("@/pages/Hire"));
 const Unsubscribe = lazy(() => import("@/pages/Unsubscribe"));
 
 const AdminLayout = lazy(() =>
@@ -44,6 +45,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="about" element={<About />} />
         <Route path="projects" element={<Projects />} />
+        <Route path="hire" element={<Hire />} />
         <Route path="projects/:slug" element={<ProjectDetail />} />
         <Route path="blog" element={<Blog />} />
         <Route path="blog/:slug" element={<PostDetail />} />

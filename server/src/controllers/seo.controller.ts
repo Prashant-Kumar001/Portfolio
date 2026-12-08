@@ -5,7 +5,15 @@ import { Project } from "../models/Project";
 import { asyncHandler } from "../utils/asyncHandler";
 import { esc } from "../utils/xml";
 
-const STATIC_PATHS = ["/", "/about", "/projects", "/blog", "/now", "/contact"];
+const STATIC_PATHS = [
+  "/",
+  "/about",
+  "/projects",
+  "/blog",
+  "/now",
+  "/hire",
+  "/contact",
+];
 
 const iso = (d?: Date | string) => (d ? new Date(d).toISOString() : undefined);
 
@@ -89,6 +97,7 @@ function shareHtml(opts: {
   type: string;
 }) {
   const url = `${siteUrl}${opts.path}`;
+  const image = opts.image ?? `${siteUrl}/api/og/default.png`;
   const title = `${opts.title} | ${env.SITE_NAME}`;
   return `<!doctype html>
 <html lang="en">
@@ -102,11 +111,13 @@ function shareHtml(opts: {
 <meta property="og:title" content="${esc(opts.title)}">
 <meta property="og:description" content="${esc(opts.description)}">
 <meta property="og:url" content="${esc(url)}">
-${opts.image ? `<meta property="og:image" content="${esc(opts.image)}">` : ""}
-<meta name="twitter:card" content="${opts.image ? "summary_large_image" : "summary"}">
+<meta property="og:image" content="${esc(image)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(opts.title)}">
 <meta name="twitter:description" content="${esc(opts.description)}">
-${opts.image ? `<meta name="twitter:image" content="${esc(opts.image)}">` : ""}
+<meta name="twitter:image" content="${esc(image)}">
 </head>
 <body>
 <h1>${esc(opts.title)}</h1>
@@ -132,7 +143,7 @@ export const sharePost = asyncHandler(async (req: Request, res: Response) => {
         title: post.title,
         description: post.excerpt,
         path: `/blog/${post.slug}`,
-        image: post.coverImage || undefined,
+        image: `${siteUrl}/api/og/post/${encodeURIComponent(post.slug)}.png`,
         type: "article",
       }),
     );
@@ -155,7 +166,7 @@ export const shareProject = asyncHandler(
           title: project.title,
           description: project.summary,
           path: `/projects/${project.slug}`,
-          image: project.coverImage || undefined,
+          image: `${siteUrl}/api/og/project/${encodeURIComponent(project.slug)}.png`,
           type: "website",
         }),
       );

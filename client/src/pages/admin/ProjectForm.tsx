@@ -21,22 +21,38 @@ import { errorMessage } from "@/lib/api";
 import { useAdminProject, useSaveContent } from "@/lib/adminQueries";
 import type { Project } from "@/lib/types";
 
-const url = z.string().url("Enter a full URL, for example https://example.com").or(z.literal(""));
+const url = z
+  .string()
+  .url("Enter a full URL, for example https://example.com")
+  .or(z.literal(""));
 
 const schema = z.object({
-  title: z.string().trim().min(2, "Add a title (2 characters or more)").max(120, "Keep the title under 120 characters"),
+  title: z
+    .string()
+    .trim()
+    .min(2, "Add a title (2 characters or more)")
+    .max(120, "Keep the title under 120 characters"),
   slug: z.string().trim().max(80),
-  summary: z.string().trim().min(10, "Write at least 10 characters").max(300, "Keep the summary under 300 characters"),
+  summary: z
+    .string()
+    .trim()
+    .min(10, "Write at least 10 characters")
+    .max(300, "Keep the summary under 300 characters"),
   description: z.string(),
   coverImage: z.string(),
   images: z.array(z.string()),
   techStack: z.array(z.string()),
   category: z.string().trim().min(1, "Add a category"),
+  role: z.string().trim().max(80),
+  year: z.string().trim().max(20),
+  client: z.string().trim().max(80),
   liveUrl: url,
   repoUrl: url,
   featured: z.boolean(),
   published: z.boolean(),
-  order: z.number({ invalid_type_error: "Enter a whole number" }).int("Enter a whole number"),
+  order: z
+    .number({ invalid_type_error: "Enter a whole number" })
+    .int("Enter a whole number"),
 });
 type Values = z.infer<typeof schema>;
 
@@ -50,6 +66,9 @@ function toDefaults(p?: Project): Values {
     images: p?.images ?? [],
     techStack: p?.techStack ?? [],
     category: p?.category ?? "Web",
+    role: p?.role ?? "",
+    year: p?.year ?? "",
+    client: p?.client ?? "",
     liveUrl: p?.liveUrl ?? "",
     repoUrl: p?.repoUrl ?? "",
     featured: p?.featured ?? false,
@@ -71,7 +90,10 @@ function ProjectFormInner({ project }: { project?: Project }) {
     watch,
     reset,
     formState: { errors, isSubmitting, isDirty },
-  } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: defaults });
+  } = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: defaults,
+  });
 
   // Keeps what you type on this device and brings it back if you leave by accident
   const draft = useFormDraft<Values>({
@@ -108,7 +130,13 @@ function ProjectFormInner({ project }: { project?: Project }) {
         }
       />
 
-      {draft.pending && <DraftBanner savedAt={draft.pending.savedAt} onRestore={draft.restore} onDiscard={draft.discard} />}
+      {draft.pending && (
+        <DraftBanner
+          savedAt={draft.pending.savedAt}
+          onRestore={draft.restore}
+          onDiscard={draft.discard}
+        />
+      )}
 
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
@@ -125,11 +153,21 @@ function ProjectFormInner({ project }: { project?: Project }) {
             <Textarea id="summary" rows={3} {...register("summary")} />
           </Field>
 
-          <Field label="Case study" htmlFor="description" hint="Describe the problem, your solution and what you learned.">
+          <Field
+            label="Case study"
+            htmlFor="description"
+            hint="Describe the problem, your solution and what you learned."
+          >
             <Controller
               control={control}
               name="description"
-              render={({ field }) => <MarkdownEditor id="description" value={field.value} onChange={field.onChange} />}
+              render={({ field }) => (
+                <MarkdownEditor
+                  id="description"
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              )}
             />
           </Field>
         </div>
@@ -147,7 +185,13 @@ function ProjectFormInner({ project }: { project?: Project }) {
                 <Controller
                   control={control}
                   name="published"
-                  render={({ field }) => <Switch id="published" checked={field.value} onCheckedChange={field.onChange} />}
+                  render={({ field }) => (
+                    <Switch
+                      id="published"
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  )}
                 />
               </div>
               <div className="flex items-center justify-between gap-4">
@@ -157,11 +201,26 @@ function ProjectFormInner({ project }: { project?: Project }) {
                 <Controller
                   control={control}
                   name="featured"
-                  render={({ field }) => <Switch id="featured" checked={field.value} onCheckedChange={field.onChange} />}
+                  render={({ field }) => (
+                    <Switch
+                      id="featured"
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  )}
                 />
               </div>
-              <Field label="Sort order" htmlFor="order" error={errors.order?.message} hint="Lower numbers come first.">
-                <Input id="order" type="number" {...register("order", { valueAsNumber: true })} />
+              <Field
+                label="Sort order"
+                htmlFor="order"
+                error={errors.order?.message}
+                hint="Lower numbers come first."
+              >
+                <Input
+                  id="order"
+                  type="number"
+                  {...register("order", { valueAsNumber: true })}
+                />
               </Field>
             </CardContent>
           </Card>
@@ -171,23 +230,69 @@ function ProjectFormInner({ project }: { project?: Project }) {
               <CardTitle className="text-base">Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <Field label="Category" htmlFor="category" error={errors.category?.message}>
+              <Field
+                label="Category"
+                htmlFor="category"
+                error={errors.category?.message}
+              >
                 <Input id="category" {...register("category")} />
+              </Field>
+              <Field
+                label="My role"
+                htmlFor="role"
+                hint="For example: Full-stack developer."
+              >
+                <Input id="role" {...register("role")} />
+              </Field>
+              <Field label="Year" htmlFor="year" hint="For example: 2026.">
+                <Input id="year" {...register("year")} />
+              </Field>
+              <Field label="Client (optional)" htmlFor="client">
+                <Input id="client" {...register("client")} />
               </Field>
               <Field label="Tech stack" htmlFor="techStack">
                 <Controller
                   control={control}
                   name="techStack"
-                  render={({ field }) => <TagInput id="techStack" value={field.value} onChange={field.onChange} placeholder="React, Node.js…" />}
+                  render={({ field }) => (
+                    <TagInput
+                      id="techStack"
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="React, Node.js…"
+                    />
+                  )}
                 />
               </Field>
-              <Field label="Live URL" htmlFor="liveUrl" error={errors.liveUrl?.message}>
-                <Input id="liveUrl" type="url" placeholder="https://" {...register("liveUrl")} />
+              <Field
+                label="Live URL"
+                htmlFor="liveUrl"
+                error={errors.liveUrl?.message}
+              >
+                <Input
+                  id="liveUrl"
+                  type="url"
+                  placeholder="https://"
+                  {...register("liveUrl")}
+                />
               </Field>
-              <Field label="Source code URL" htmlFor="repoUrl" error={errors.repoUrl?.message}>
-                <Input id="repoUrl" type="url" placeholder="https://github.com/…" {...register("repoUrl")} />
+              <Field
+                label="Source code URL"
+                htmlFor="repoUrl"
+                error={errors.repoUrl?.message}
+              >
+                <Input
+                  id="repoUrl"
+                  type="url"
+                  placeholder="https://github.com/…"
+                  {...register("repoUrl")}
+                />
               </Field>
-              <Field label="URL slug" htmlFor="slug" hint="Leave empty to create it from the title.">
+              <Field
+                label="URL slug"
+                htmlFor="slug"
+                hint="Leave empty to create it from the title."
+              >
                 <Input id="slug" {...register("slug")} />
               </Field>
             </CardContent>
@@ -199,10 +304,28 @@ function ProjectFormInner({ project }: { project?: Project }) {
             </CardHeader>
             <CardContent className="space-y-5">
               <Field label="Cover image">
-                <Controller control={control} name="coverImage" render={({ field }) => <ImageUpload value={field.value} onChange={field.onChange} />} />
+                <Controller
+                  control={control}
+                  name="coverImage"
+                  render={({ field }) => (
+                    <ImageUpload
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
               </Field>
               <Field label="Screenshots">
-                <Controller control={control} name="images" render={({ field }) => <GalleryUpload value={field.value} onChange={field.onChange} />} />
+                <Controller
+                  control={control}
+                  name="images"
+                  render={({ field }) => (
+                    <GalleryUpload
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
               </Field>
             </CardContent>
           </Card>
@@ -217,8 +340,15 @@ export default function ProjectForm() {
   const { data, isLoading, isError, refetch } = useAdminProject(id);
   useDocumentTitle(id ? "Edit project" : "New project");
 
-  if (id && isLoading) return <p className="text-muted-foreground">Loading project…</p>;
-  if (id && (isError || !data)) return <ErrorState message="This project couldn't be loaded." onRetry={() => refetch()} />;
+  if (id && isLoading)
+    return <p className="text-muted-foreground">Loading project…</p>;
+  if (id && (isError || !data))
+    return (
+      <ErrorState
+        message="This project couldn't be loaded."
+        onRetry={() => refetch()}
+      />
+    );
 
   return <ProjectFormInner key={id ?? "new"} project={data} />;
 }

@@ -8,6 +8,9 @@ export interface Project {
   images: string[];
   techStack: string[];
   category: string;
+  role?: string;
+  year?: string;
+  client?: string;
   liveUrl?: string;
   repoUrl?: string;
   featured: boolean;
@@ -95,12 +98,22 @@ export interface AdminStats {
 export interface AnalyticsSummary {
   range: number;
   timezone: string;
-  totals: { views: number; visitors: number; previousViews: number; changePct: number | null };
+  totals: {
+    views: number;
+    visitors: number;
+    previousViews: number;
+    changePct: number | null;
+  };
   live: { visitors: number; viewsLast24h: number };
   series: { date: string; views: number; visitors: number }[];
   topPages: { path: string; views: number; visitors: number }[];
   topPosts: { path: string; title: string; views: number; visitors: number }[];
-  topProjects: { path: string; title: string; views: number; visitors: number }[];
+  topProjects: {
+    path: string;
+    title: string;
+    views: number;
+    visitors: number;
+  }[];
   referrers: { name: string; views: number }[];
   devices: { name: string; views: number }[];
   browsers: { name: string; views: number }[];

@@ -12,7 +12,9 @@ interface SeoOptions {
 }
 
 function setMeta(attr: "name" | "property", key: string, content?: string) {
-  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  let el = document.head.querySelector<HTMLMetaElement>(
+    `meta[${attr}="${key}"]`,
+  );
   if (!content) {
     el?.remove();
     return;
@@ -26,7 +28,9 @@ function setMeta(attr: "name" | "property", key: string, content?: string) {
 }
 
 function setCanonical(href?: string) {
-  let el = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  let el = document.head.querySelector<HTMLLinkElement>(
+    'link[rel="canonical"]',
+  );
   if (!href) {
     el?.remove();
     return;
@@ -39,14 +43,38 @@ function setCanonical(href?: string) {
   el.href = href;
 }
 
+// Pages without their own image use the generated share card from the API
+function autoImage(path?: string) {
+  if (!site.url) return undefined;
+  const post = path?.match(/^\/blog\/([^/]+)$/);
+  if (post) return `${site.url}/api/og/post/${post[1]}.png`;
+  const project = path?.match(/^\/projects\/([^/]+)$/);
+  if (project) return `${site.url}/api/og/project/${project[1]}.png`;
+  return `${site.url}/api/og/default.png`;
+}
+
 /** Sets the title, description, Open Graph, Twitter and canonical tags for the current page. */
-export function useSeo({ title, description, image, path, type = "website", noindex, jsonLd }: SeoOptions) {
+export function useSeo({
+  title,
+  description,
+  image,
+  path,
+  type = "website",
+  noindex,
+  jsonLd,
+}: SeoOptions) {
   const jsonKey = jsonLd ? JSON.stringify(jsonLd) : "";
 
   useEffect(() => {
-    const fullTitle = title ? `${title} | ${site.name}` : `${site.name} | ${site.role}`;
+    const fullTitle = title
+      ? `${title} | ${site.name}`
+      : `${site.name} | ${site.role}`;
     const desc = description ?? site.description;
-    const url = path !== undefined && site.url ? `${site.url}${path === "/" ? "" : path}` : undefined;
+    const ogImage = image ?? autoImage(path);
+    const url =
+      path !== undefined && site.url
+        ? `${site.url}${path === "/" ? "" : path}`
+        : undefined;
 
     document.title = fullTitle;
     setMeta("name", "description", desc);
@@ -56,11 +84,15 @@ export function useSeo({ title, description, image, path, type = "website", noin
     setMeta("property", "og:title", title ?? `${site.name} | ${site.role}`);
     setMeta("property", "og:description", desc);
     setMeta("property", "og:url", url);
-    setMeta("property", "og:image", image);
-    setMeta("name", "twitter:card", image ? "summary_large_image" : "summary");
+    setMeta("property", "og:image", ogImage);
+    setMeta(
+      "name",
+      "twitter:card",
+      ogImage ? "summary_large_image" : "summary",
+    );
     setMeta("name", "twitter:title", title ?? site.name);
     setMeta("name", "twitter:description", desc);
-    setMeta("name", "twitter:image", image);
+    setMeta("name", "twitter:image", ogImage);
     setCanonical(url);
 
     let script: HTMLScriptElement | null = null;
