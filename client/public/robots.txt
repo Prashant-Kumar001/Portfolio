@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 
 # Replace with your real domain
-Sitemap: https://www.yourname.com/sitemap.xml
+Sitemap: https://prashant-kumar001-portfolio.vercel.app/sitemap.xml
