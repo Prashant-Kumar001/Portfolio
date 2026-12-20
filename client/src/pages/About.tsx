@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ProfilePhoto } from "@/components/ProfilePhoto";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSeo } from "@/hooks/useSeo";
@@ -32,7 +33,8 @@ export default function About() {
             <p key={p}>{p}</p>
           ))}
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="order-first flex flex-col gap-3 md:order-none md:w-56">
+          <ProfilePhoto alt={`Photo of ${site.name}`} className="aspect-square w-44 rounded-2xl md:w-full" />
           <Button asChild>
             <a href={site.resume} target="_blank" rel="noreferrer noopener" download>
               <Download /> Download resume

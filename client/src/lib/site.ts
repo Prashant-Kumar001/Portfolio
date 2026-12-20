@@ -16,4 +16,5 @@ export const site = {
     { label: "LinkedIn", href: "https://www.linkedin.com/in/prashant-kumar-582166340" },
     { label: "X", href: "https://x.com/Prashant5173" },
   ],
+  photo: "public//prashant.jpg"
 };
