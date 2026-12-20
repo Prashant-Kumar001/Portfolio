@@ -1,5 +1,5 @@
 import { RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { createElement, useCallback, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import type { ProjectSummary } from "@/lib/types";
@@ -10,9 +10,8 @@ type State =
   | { phase: "error" }
   | { phase: "ok"; ms: number; projects: ProjectSummary[] };
 
-const key = (s: string) => (
-  <span className="text-muted-foreground">{`"${s}"`}</span>
-);
+const key = (s: string) =>
+  createElement("span", { className: "text-muted-foreground" }, `"${s}"`);
 const str = (s: string) => <span className="text-primary">{`"${s}"`}</span>;
 
 function Line({
