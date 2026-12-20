@@ -23,5 +23,4 @@ export const site = {
     },
     { label: "X", href: "https://x.com/Prashant5173" },
   ],
-  photo: "public//prashant.jpg",
 };
